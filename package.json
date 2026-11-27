@@ -1,0 +1,13 @@
+{
+  "name": "subnet-ipam-local",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local IPv4 address management app with SQLite storage and login",
+  "engines": {
+    "node": ">=22.16"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  }
+}

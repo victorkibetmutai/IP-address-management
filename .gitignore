@@ -1,0 +1,18 @@
+﻿# Database
+data/
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+
+# Secrets
+.env
+
+# Node
+node_modules/
+
+# OS / editor
+Thumbs.db
+.DS_Store
+.vscode/

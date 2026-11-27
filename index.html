@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b2d">
+  <title>Subnet — IP Address Management</title>
+  <link rel="stylesheet" href="styles.css?v=7">
+  <script src="app.js?v=6" defer></script>
+</head>
+<body>
+  <div id="app-view" hidden>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Subnet home">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span>subnet<span class="brand-light">/</span></span>
+      </a>
+      <div class="topbar-right">
+        <span class="local-status"><span class="status-dot"></span> Connected to local server</span>
+        <span id="username-display" class="username-display"></span>
+        <button id="logout-button" class="logout-button" type="button">Log out</button>
+      </div>
+    </header>
+
+    <div class="app-shell">
+      <aside class="sidebar">
+      <p class="nav-caption">WORKSPACE</p>
+      <nav aria-label="Main navigation">
+        <a class="nav-link active" href="#overview"><span aria-hidden="true">▦</span> Overview</a>
+        <a class="nav-link" href="#networks"><span aria-hidden="true">◫</span> Networks</a>
+        <a class="nav-link" href="#subnets"><span aria-hidden="true">⌘</span> Subnets</a>
+        <a class="nav-link" href="#assignments"><span aria-hidden="true">⊞</span> IP assignments</a>
+        <a class="nav-link" href="#address-search"><span aria-hidden="true">⌕</span> Address search</a>
+      </nav>
+      <div class="sidebar-note">
+        <span class="note-icon" aria-hidden="true">i</span>
+        <p>Your IPAM data is stored in this computer’s local SQLite database.</p>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <section id="overview" class="page-heading">
+        <div>
+          <p class="eyebrow">NETWORK OPERATIONS</p>
+          <h1>IP address management</h1>
+          <p class="page-subtitle">A clear view of your networks, subnets, and assigned addresses.</p>
+        </div>
+        <span class="today-chip"><span aria-hidden="true">◷</span> IPv4 workspace</span>
+      </section>
+
+      <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+
+      <section class="stats-grid" aria-label="Network summary">
+        <article class="stat-card">
+          <div class="stat-top"><span class="stat-label">Network blocks</span><span class="stat-icon blue" aria-hidden="true">◫</span></div>
+          <div id="stat-blocks" class="stat-value">0</div>
+          <div class="stat-foot">Registered address ranges</div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-top"><span class="stat-label">Subnets</span><span class="stat-icon purple" aria-hidden="true">⌘</span></div>
+          <div id="stat-subnets" class="stat-value">0</div>
+          <div class="stat-foot">Managed network segments</div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-top"><span class="stat-label">Assigned IPs</span><span class="stat-icon green" aria-hidden="true">⊞</span></div>
+          <div id="stat-assignments" class="stat-value">0</div>
+          <div class="stat-foot">Documented device addresses</div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-top"><span class="stat-label">Address conflicts</span><span class="stat-icon orange" aria-hidden="true">!</span></div>
+          <div id="stat-conflicts" class="stat-value">0</div>
+          <div class="stat-foot">Overlapping managed subnets</div>
+        </article>
+      </section>
+
+      <section id="networks" class="panel">
+        <div class="panel-heading">
+          <div><p class="eyebrow">ADDRESS SPACE</p><h2>Network blocks</h2></div>
+          <span id="block-count" class="count-pill">0 blocks</span>
+        </div>
+        <p class="section-description">Register a parent network, such as <code>10.0.0.0/16</code>, to organize its subnets.</p>
+        <form id="block-form" class="form-grid block-form">
+          <label class="field field-wide">Network name
+            <input id="block-name" name="name" placeholder="e.g. Corporate network" maxlength="80" required>
+          </label>
+          <label class="field">Network CIDR
+            <input id="block-cidr" name="cidr" placeholder="10.0.0.0/16" inputmode="url" required>
+          </label>
+          <button class="button button-primary form-submit" type="submit"><span aria-hidden="true">＋</span> Add network</button>
+        </form>
+        <div id="blocks-list" class="block-list"></div>
+      </section>
+
+      <section id="subnets" class="panel">
+        <div class="panel-heading">
+          <div><p class="eyebrow">SEGMENTATION</p><h2>Subnets</h2></div>
+          <span id="subnet-count" class="count-pill">0 subnets</span>
+        </div>
+        <p class="section-description">Split a block into equal-sized subnets, or register one subnet at a time.</p>
+        <div class="subnet-tools">
+          <form id="split-form" class="tool-card">
+            <div class="tool-title"><span class="tool-icon purple" aria-hidden="true">⌘</span><div><h3>Split a network</h3><p>Create equal-sized subnets from a block.</p></div></div>
+            <label class="field">Network block
+              <select id="split-block" required><option value="">Add a network block first</option></select>
+            </label>
+            <div class="field-row">
+              <label class="field">New prefix length
+                <input id="split-prefix" type="number" min="0" max="32" placeholder="24" required>
+              </label>
+              <button class="button button-secondary align-end" type="submit">Generate subnets</button>
+            </div>
+            <p class="field-hint">For a /16 split into /24s, this creates 256 subnets.</p>
+          </form>
+          <form id="manual-subnet-form" class="tool-card">
+            <div class="tool-title"><span class="tool-icon blue" aria-hidden="true">＋</span><div><h3>Add a subnet</h3><p>Register a single subnet inside a block.</p></div></div>
+            <label class="field">Parent network
+              <select id="manual-block" required><option value="">Add a network block first</option></select>
+            </label>
+            <div class="field-row">
+              <label class="field">Subnet CIDR
+                <input id="manual-cidr" placeholder="10.0.1.0/24" required>
+              </label>
+              <label class="field">Label
+                <input id="manual-label" placeholder="Office VLAN 10" maxlength="80" required>
+              </label>
+            </div>
+            <button class="button button-secondary" type="submit">Add subnet</button>
+          </form>
+        </div>
+        <div class="subnet-list-toolbar">
+          <span id="selected-subnet-count" class="selection-count">0 selected</span>
+          <div class="subnet-selection-actions">
+            <button id="select-all-subnets" class="button button-primary" type="button">Select all</button>
+            <button id="clear-subnet-selection" class="button button-secondary" type="button" disabled>Clear</button>
+            <button id="delete-selected-subnets" class="button button-danger" type="button" disabled>Delete selected</button>
+          </div>
+        </div>
+        <div id="subnets-list" class="table-wrap"></div>
+      </section>
+
+      <section id="assignments" class="panel">
+        <div class="panel-heading">
+          <div><p class="eyebrow">DEVICE INVENTORY</p><h2>IP assignments</h2></div>
+          <span id="assignment-count" class="count-pill">0 addresses</span>
+        </div>
+        <p class="section-description">Record each assigned address and the device and person responsible for it.</p>
+        <form id="assignment-form" class="form-grid assignment-form">
+          <label class="field">Subnet
+            <select id="assignment-subnet" required><option value="">Add a subnet first</option></select>
+          </label>
+          <label class="field">IP address
+            <input id="assignment-ip" placeholder="10.0.1.12" inputmode="decimal" required>
+          </label>
+          <label class="field">Device
+            <input id="assignment-device" placeholder="e.g. build-server-01" maxlength="100" required>
+          </label>
+          <label class="field">Assigned to
+            <input id="assignment-owner" placeholder="e.g. Alex Morgan" maxlength="100">
+          </label>
+          <button class="button button-primary form-submit assignment-submit" type="submit"><span aria-hidden="true">＋</span> Assign IP</button>
+        </form>
+        <div id="assignments-list" class="table-wrap"></div>
+      </section>
+
+      <section id="address-search" class="panel search-panel">
+        <div class="panel-heading">
+          <div><p class="eyebrow">QUICK LOOKUP</p><h2>Find an address</h2></div>
+          <span class="search-symbol" aria-hidden="true">⌕</span>
+        </div>
+        <p class="section-description">Look up an IPv4 address to see its assignment, subnet, and parent network.</p>
+        <form id="search-form" class="search-form">
+          <label class="field search-field" for="search-ip">IPv4 address
+            <input id="search-ip" placeholder="e.g. 10.0.1.12" inputmode="decimal" required>
+          </label>
+          <button class="button button-primary align-end" type="submit">Search address</button>
+        </form>
+        <div id="search-result" class="search-result" aria-live="polite"></div>
+      </section>
+      <footer class="footer">Subnet IPAM <span>·</span> Local SQLite database</footer>
+      </main>
+    </div>
+  </div>
+
+  <main id="auth-screen" class="auth-screen" hidden>
+    <section class="auth-card" aria-labelledby="auth-title">
+      <a class="brand auth-brand" href="#" aria-label="Subnet home">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span>subnet<span class="brand-light">/</span></span>
+      </a>
+      <p class="eyebrow">LOCAL IPAM</p>
+      <h1 id="auth-title">Set up your account</h1>
+      <p id="auth-description" class="auth-description">Create the owner login for this IPAM workspace.</p>
+      <form id="auth-form" class="auth-form">
+        <label class="field">Username
+          <input id="auth-username" name="username" autocomplete="username" minlength="3" maxlength="32" required>
+        </label>
+        <label class="field">Password
+          <input id="auth-password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+        </label>
+        <label id="auth-confirm-field" class="field">Confirm password
+          <input id="auth-confirm-password" name="confirm-password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+        </label>
+        <button id="auth-submit" class="button button-primary auth-submit" type="submit">Create account</button>
+      </form>
+      <p id="auth-message" class="auth-message" role="alert" hidden></p>
+      <p id="auth-footnote" class="auth-footnote">Single owner account · Data stays on this computer</p>
+    </section>
+  </main>
+</body>
+</html>
